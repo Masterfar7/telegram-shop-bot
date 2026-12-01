@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+set -eu
+
+: "${RENDER_EXTERNAL_URL:?Render public URL is required}"
+: "${DATABASE_URL:?Render Postgres connection string is required}"
+case "$DATABASE_URL" in
+  postgres://*) DATABASE_URL="postgresql+asyncpg://${DATABASE_URL#postgres://}" ;;
+  postgresql://*) DATABASE_URL="postgresql+asyncpg://${DATABASE_URL#postgresql://}" ;;
+esac
+export DATABASE_URL
+export BASE_URL="$RENDER_EXTERNAL_URL"
+export WEBHOOK_URL="$BASE_URL/telegram/webhook"
+export YK_RETURN_URL="${YK_RETURN_URL:-$BASE_URL/health/}"
+
+alembic upgrade head
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-10000}"

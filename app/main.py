@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
@@ -12,7 +14,7 @@ def create_app() -> FastAPI:
     from app.routers.payments import router as payments_router
     from app.routers.orders import router as orders_router
     from app.routers.admin import router as admin_router
-    from bot.webhook_app import api_router as tg_router, setup_webhook, delete_webhook
+    from bot.webhook_app import api_router as tg_router, bot, setup_webhook
 
     app.include_router(health_router)
     app.include_router(payments_router)
@@ -21,6 +23,7 @@ def create_app() -> FastAPI:
     app.include_router(tg_router)
 
     # Static uploads
+    Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
     app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
     @app.on_event("startup")
@@ -46,8 +49,8 @@ def create_app() -> FastAPI:
 
     @app.on_event("shutdown")
     async def _on_shutdown() -> None:
-        await delete_webhook()
-        logger.bind(event="webhook_delete").info("Webhook removed")
+        # Keep the webhook registered so Telegram can wake a sleeping instance.
+        await bot.session.close()
 
     return app
 

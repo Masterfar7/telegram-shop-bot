@@ -17,14 +17,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    item_type = postgresql.ENUM('service', 'digital', name='item_type')
-    item_type.create(op.get_bind(), checkfirst=True)
-
-    payment_method = postgresql.ENUM('36', '44', name='payment_method', create_type=False)
-    # We will not create ENUM as strings; instead, use an integer column with CHECK
-
-    order_status = postgresql.ENUM('created', 'pending', 'paid', 'failed', 'canceled', name='order_status')
-    order_status.create(op.get_bind(), checkfirst=True)
+    item_type = postgresql.ENUM('SERVICE', 'DIGITAL', name='item_type')
+    pricing_type = postgresql.ENUM('PER_HOUR', 'PER_SERVICE', name='pricing_type')
+    payment_method = postgresql.ENUM('CARD_RF', 'SBP_QR', name='payment_method')
+    order_status = postgresql.ENUM('CREATED', 'PENDING', 'PAID', 'FAILED', 'CANCELED', name='order_status')
 
     op.create_table(
         'users',
@@ -46,11 +42,13 @@ def upgrade() -> None:
         sa.Column('title', sa.String(length=200), nullable=False),
         sa.Column('description', sa.Text(), nullable=False),
         sa.Column('price_minor', sa.Integer(), nullable=False),
-        sa.Column('item_type', sa.Enum('service', 'digital', name='item_type'), nullable=False),
+        sa.Column('item_type', item_type, nullable=False),
         sa.Column('image_file_id', sa.String(length=256), nullable=True),
 
+        sa.Column('pricing_type', pricing_type, nullable=True),
         sa.Column('service_admin_contact', sa.String(length=128), nullable=True),
 
+        sa.Column('delivery_type', sa.String(length=20), nullable=True),
         sa.Column('digital_file_path', sa.String(length=512), nullable=True),
         sa.Column('github_repo_read_grant', sa.String(length=256), nullable=True),
         sa.Column('is_visible', sa.Boolean(), nullable=False, server_default=sa.text('true')),
@@ -63,8 +61,8 @@ def upgrade() -> None:
         sa.Column('item_id', sa.Integer(), sa.ForeignKey('items.id', ondelete='SET NULL'), nullable=True),
         sa.Column('amount_minor', sa.Integer(), nullable=False),
         sa.Column('currency', sa.String(length=8), nullable=False, server_default='RUB'),
-        sa.Column('payment_method', sa.Enum('CARD_RF','SBP_QR', name='payment_method'), nullable=False),
-        sa.Column('status', sa.Enum('created', 'pending', 'paid', 'failed', 'canceled', name='order_status'), nullable=False, server_default='created'),
+        sa.Column('payment_method', payment_method, nullable=False),
+        sa.Column('status', order_status, nullable=False, server_default='CREATED'),
         sa.Column('fk_order_id', sa.String(length=64), nullable=True),
         sa.Column('fk_payment_url', sa.String(length=1024), nullable=True),
         sa.Column('buyer_tg_id', sa.String(length=64), nullable=True),
@@ -92,14 +90,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_table('item_codes')
     op.drop_table('purchases')
     op.drop_table('orders')
     op.drop_table('items')
     op.drop_index('ix_users_tg_id', table_name='users')
     op.drop_table('users')
 
-    order_status = postgresql.ENUM('created', 'pending', 'paid', 'failed', 'canceled', name='order_status')
-    order_status.drop(op.get_bind(), checkfirst=True)
-
-    item_type = postgresql.ENUM('service', 'digital', name='item_type')
-    item_type.drop(op.get_bind(), checkfirst=True)
+    for name in ('order_status', 'payment_method', 'pricing_type', 'item_type'):
+        postgresql.ENUM(name=name).drop(op.get_bind(), checkfirst=True)

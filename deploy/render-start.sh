@@ -11,6 +11,8 @@ esac
 export DATABASE_URL
 export BASE_URL="$RENDER_EXTERNAL_URL"
 export WEBHOOK_URL="$BASE_URL/telegram/webhook"
+export DEMO_MODE=true
+export SHOW_CONTACT_BUTTON=false
 export YK_RETURN_URL="${YK_RETURN_URL:-$BASE_URL/health/}"
 
 # Derive a stable Telegram-compatible token from Render's generated secret.

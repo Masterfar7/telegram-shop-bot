@@ -27,6 +27,8 @@ async def yookassa_webhook(
     db: AsyncSession = Depends(get_db_session),
     bot: Bot = Depends(get_bot),
 ) -> dict:
+    if settings.demo_mode:
+        raise HTTPException(status_code=404, detail="Payment webhook disabled in demo mode")
     # Верификация Basic (если включена)
     if not verify_webhook_basic(authorization):
         raise HTTPException(status_code=401, detail="unauthorized")

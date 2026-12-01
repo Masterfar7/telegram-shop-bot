@@ -44,6 +44,11 @@ def create_app() -> FastAPI:
         except Exception as e:
             logger.bind(event="nalogo.init_error", error=str(e)).warning("Не удалось инициализировать NaloGO на старте")
 
+        if settings.demo_mode:
+            from app.services.demo import seed_demo_catalog
+
+            await seed_demo_catalog()
+
         await setup_webhook()
         logger.bind(event="webhook_setup").info("Webhook configured", url=settings.webhook_url)
 

@@ -35,6 +35,8 @@ class YooKassaClient:
         customer_email: Optional[str] = None,
         idempotence_key: Optional[str] = None,
     ) -> Dict[str, Any]:
+        if settings.demo_mode:
+            raise RuntimeError("External payments are disabled in demo mode")
         # amount in RUB with 2 decimals using Decimal
         value = (Decimal(amount_minor) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         amount = {"value": str(value), "currency": "RUB"}

@@ -4,6 +4,7 @@ from pathlib import Path
 
 
 class Settings(BaseSettings):
+    demo_mode: bool = Field(alias="DEMO_MODE", default=False)
     # Telegram
     bot_token: str = Field(alias="BOT_TOKEN")
 

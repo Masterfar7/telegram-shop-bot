@@ -288,6 +288,19 @@ async def cb_buy(call: CallbackQuery) -> None:
 async def cb_buy_one(call: CallbackQuery, state: FSMContext) -> None:
     _, item_id = call.data.split(":")
     item_id_int = int(item_id)
+    if settings.demo_mode:
+        from app.services.demo import simulate_purchase
+
+        if not await simulate_purchase(item_id_int, call.from_user.id):
+            await call.answer("Демо-покупка недоступна. Начните с /start.", show_alert=True)
+            return
+        await call.answer()
+        await call.message.answer(
+            "Демо-покупка оформлена. Деньги не списаны.\n"
+            "Откройте «Купленные проекты» в главном меню.",
+            reply_markup=main_menu_only_kb(),
+        )
+        return
     async with OrdersClient() as client:
         try:
             url = await client.create_order(item_id_int, call.from_user.id)
